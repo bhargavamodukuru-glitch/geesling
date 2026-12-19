@@ -181,6 +181,13 @@ export function isFallColourTree(commonName: string | null): boolean {
     && !/norway|crimson king|manitoba/i.test(commonName);
 }
 
+// The street-tree data republished in Dec 2026 puts the former municipality after some street names
+// ("ARJAY CRES NORTH YORK", "EAST LIBERTY ST FORMER TORONTO"); the spot name only needs the street.
+export function treeStreet(name: string | null): string | null {
+  const s = text(name)?.replace(/\s+(NORTH YORK|EAST YORK|YORK|SCARBOROUGH|ETOBICOKE|FORMER TORONTO)$/i, "");
+  return s || null;
+}
+
 export interface Tree {
   lat: number;
   lng: number;

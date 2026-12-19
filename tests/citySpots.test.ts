@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cafeTo, drinkingWater, fallColourBlocks, isFallColourTree, placeOfInterest, point, publicArt, text, titleCase, type Tree } from "../ingest/lib/citySpots.ts";
+import { cafeTo, drinkingWater, fallColourBlocks, isFallColourTree, placeOfInterest, point, publicArt, text, titleCase, treeStreet, type Tree } from "../ingest/lib/citySpots.ts";
 
 test("the portal's 'None' strings are empty, and coordinates come from geometry or columns inside Toronto only", () => {
   assert.equal(text("None"), null);
@@ -47,4 +47,14 @@ test("fall colours: maples, oaks and ginkgos count, Norway maples don't, and the
   assert.equal(spots[0].name, "Fall colours on Beech Ave near Fir Ave");
   assert.match(spots[0].description ?? "", /about 30 colour-turning street trees on this block, mostly maples/i);
   assert.match(spots[1].description ?? "", /serviceberries/);
+});
+
+test("tree street names drop the former municipality the City now adds", () => {
+  assert.equal(treeStreet("ARJAY CRES NORTH YORK"), "ARJAY CRES");
+  assert.equal(treeStreet("THE WEST MALL   ETOBICOKE"), "THE WEST MALL");
+  assert.equal(treeStreet("EAST LIBERTY ST FORMER TORONTO"), "EAST LIBERTY ST");
+  assert.equal(treeStreet("YORK ST"), "YORK ST");
+  assert.equal(treeStreet("None"), null);
+  const spots = fallColourBlocks(Array.from({ length: 30 }, (_, i) => ({ lat: 43.67 + i * 1e-6, lng: -79.4, street: treeStreet("PRESLEY AVE  SCARBOROUGH"), species: "Maple, red", trunkCm: 40 })), 5, 25);
+  assert.equal(spots[0].name, "Fall colours on Presley Ave");
 });

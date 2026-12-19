@@ -4,7 +4,7 @@
 //   node ingest/city-spots.ts --dry-run  # prints counts and writes city-spots-preview.json, touches nothing
 import { randomUUID } from "node:crypto";
 import { writeFileSync } from "node:fs";
-import { cafeTo, culturalHotspot, drinkingWater, fallColourBlocks, isFallColourTree, musicVenue, placeOfInterest, publicArt, strollTo, text, point, type CitySpot, type Row, type Tree } from "./lib/citySpots.ts";
+import { cafeTo, culturalHotspot, drinkingWater, fallColourBlocks, isFallColourTree, musicVenue, placeOfInterest, publicArt, strollTo, text, point, treeStreet, type CitySpot, type Row, type Tree } from "./lib/citySpots.ts";
 import { deleteOldCitySpots, upsertCitySpots, type Db } from "./lib/supabase.ts";
 
 const API = "https://ckan0.cf.opendata.inter.prod-toronto.ca/api/3/action";
@@ -41,14 +41,16 @@ async function rows(dataset: string, options: { filters?: Record<string, unknown
 }
 
 async function fallColours(): Promise<CitySpot[]> {
+  // Columns as renamed when the City republished the data in Dec 2026 (it no longer has a cross street).
   const id = await tableId("street-tree-data");
-  const species = ((await getJson(`${API}/datastore_search?${new URLSearchParams({ id, distinct: "true", fields: "COMMON_NAME", limit: "1000" })}`)).result as { records: Row[] }).records
-    .map((r) => text(r.COMMON_NAME))
+  const species = ((await getJson(`${API}/datastore_search?${new URLSearchParams({ id, distinct: "true", fields: "SPECIES_COMMON_NAME", limit: "1000" })}`)).result as { records: Row[] }).records
+    .map((r) => text(r.SPECIES_COMMON_NAME))
     .filter(isFallColourTree);
+  if (!species.length) throw new Error("street-tree-data: no fall-colour species found (did the columns change again?)");
   const trees: Tree[] = [];
-  for (const row of await rows("street-tree-data", { filters: { COMMON_NAME: species }, fields: ["STREETNAME", "CROSSSTREET1", "COMMON_NAME", "DBH_TRUNK", "geometry"] })) {
+  for (const row of await rows("street-tree-data", { filters: { SPECIES_COMMON_NAME: species }, fields: ["ADDRESS_STREET_NAME", "SPECIES_COMMON_NAME", "TREE_SIZE_DBH", "geometry"] })) {
     const at = point(row);
-    if (at) trees.push({ ...at, street: text(row.STREETNAME), crossStreet: text(row.CROSSSTREET1), species: text(row.COMMON_NAME), trunkCm: Number(row.DBH_TRUNK) || null });
+    if (at) trees.push({ ...at, street: treeStreet(row.ADDRESS_STREET_NAME as string | null), species: text(row.SPECIES_COMMON_NAME), trunkCm: Number(row.TREE_SIZE_DBH) || null });
   }
   return fallColourBlocks(trees);
 }
